@@ -1,0 +1,16 @@
+# PostgreSQL exclusivo do ms-relatorios
+# Subir: docker compose up -d
+services:
+  postgres-relatorios:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: relatorios_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5438:5432"
+    volumes:
+      - pg_relatorios:/var/lib/postgresql/data
+
+volumes:
+  pg_relatorios:

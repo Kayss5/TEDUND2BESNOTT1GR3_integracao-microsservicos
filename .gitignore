@@ -1,0 +1,16 @@
+# Segredos locais
+.env
+**/.env
+**/chaves/
+
+# Build
+**/target/
+**/build/
+
+# IDEs
+.idea/
+*.iml
+.vscode/
+**/.settings/
+**/.classpath
+**/.project

@@ -1,0 +1,45 @@
+@base = http://localhost:8085/api/horarios-colaborador
+
+### Cadastrar horario (repita para verificar conflito 409)
+POST {{base}}
+Content-Type: application/json
+
+{
+  "dia": "SEGUNDA",
+  "horarioInicio": "19:00",
+  "horarioFim": "20:40",
+  "semestre": "2026.2",
+  "cadastradoPorId": 1,
+  "cadastradoPorNome": "Coordenador"
+}
+
+### Cadastrar outro horario
+POST {{base}}
+Content-Type: application/json
+
+{
+  "dia": "TERCA",
+  "horarioInicio": "07:00",
+  "horarioFim": "12:00",
+  "semestre": "2026.2",
+  "cadastradoPorId": 1,
+  "cadastradoPorNome": "Coordenador"
+}
+
+### Listar grade do semestre
+GET {{base}}?semestre=2026.2
+
+### Grade ativa
+GET {{base}}?semestre=2026.2&status=ATIVO
+
+### Filtrar por dia
+GET {{base}}?semestre=2026.2&dia=SEGUNDA
+
+### Buscar por id
+GET {{base}}/1
+
+### Inativar um horario
+PATCH {{base}}/1/inativar
+
+### Inativar o dia inteiro no semestre
+PATCH {{base}}/inativacao-dia?semestre=2026.2&dia=TERCA

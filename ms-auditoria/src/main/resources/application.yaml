@@ -1,0 +1,23 @@
+server:
+  port: 8081
+spring:
+  application:
+    name: ms-auditoria
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5433/auditoria_db}
+    username: ${DB_USER:postgres}
+    password: ${DB_PASSWORD:postgres}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+eureka:
+  instance:
+    prefer-ip-address: true
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
+
+app:
+  jwt:
+    secret: ${JWT_SECRET:desenvolvimento-local-chave-compartilhada-32}

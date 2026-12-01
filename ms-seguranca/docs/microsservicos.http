@@ -1,0 +1,72 @@
+### Roteiro de teste manual (IntelliJ HTTP Client / extensão REST Client do VS Code)
+### Ordem: login do admin -> cadastra docente -> login do docente -> inativa -> login recusado
+
+@seguranca = http://localhost:8082
+@docente = http://localhost:8089
+@origem = http://localhost:4200
+
+### 1. Login do administrador inicial (senha = ADMIN_SENHA do .env)
+# @name loginAdmin
+POST {{seguranca}}/api/auth/login
+Content-Type: application/json
+Origin: {{origem}}
+
+{"matricula": "ADMIN", "senha": "troque-pela-ADMIN_SENHA"}
+
+### 2. Quem está logado
+GET {{seguranca}}/api/auth/me
+Authorization: Bearer {{loginAdmin.response.body.token}}
+
+### 3. Chave pública usada pelos outros microsserviços para validar o token
+GET {{seguranca}}/.well-known/jwks.json
+
+### 4. Cadastra docente (ms-docente cria a credencial no ms-seguranca)
+# @name novoDocente
+POST {{docente}}/api/docentes
+Authorization: Bearer {{loginAdmin.response.body.token}}
+Content-Type: application/json
+Origin: {{origem}}
+
+{
+  "matricula": "2026010",
+  "nomeCompleto": "Ana Souza",
+  "email": "ana@ucsal.br",
+  "telefone": "71999990000",
+  "senha": "senha1234",
+  "centroAcademicoId": 1
+}
+
+### 5. Lista docentes
+GET {{docente}}/api/docentes
+Authorization: Bearer {{loginAdmin.response.body.token}}
+
+### 6. Resumo em lote (para os outros microsserviços)
+GET {{docente}}/api/docentes/lote?ids=1,{{novoDocente.response.body.id}}
+Authorization: Bearer {{loginAdmin.response.body.token}}
+
+### 7. Login do docente cadastrado
+# @name loginDocente
+POST {{seguranca}}/api/auth/login
+Content-Type: application/json
+
+{"matricula": "2026010", "senha": "senha1234"}
+
+### 8. Docente troca a própria senha
+PATCH {{seguranca}}/api/auth/senha
+Authorization: Bearer {{loginDocente.response.body.token}}
+Content-Type: application/json
+
+{"senhaAtual": "senha1234", "novaSenha": "novaSenha99"}
+
+### 9. Inativa o docente (bloqueia o login)
+PATCH {{docente}}/api/docentes/{{novoDocente.response.body.id}}/inativar
+Authorization: Bearer {{loginAdmin.response.body.token}}
+Content-Type: application/json
+
+{"motivoInatividade": "Afastamento"}
+
+### 10. Login do docente inativo -> 401 "Usuário inativo"
+POST {{seguranca}}/api/auth/login
+Content-Type: application/json
+
+{"matricula": "2026010", "senha": "novaSenha99"}

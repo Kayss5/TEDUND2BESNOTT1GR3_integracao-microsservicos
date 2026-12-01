@@ -1,0 +1,41 @@
+services:
+  api:
+    build: .
+    image: ms-disponibilidade:local
+    container_name: ms-disponibilidade
+    environment:
+      SERVER_PORT: 8086
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${DB_NAME:-disponibilidade_db}
+      DB_USERNAME: ${DB_USERNAME:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:-postgres}
+      EUREKA_ENABLED: ${EUREKA_ENABLED:-true}
+      EUREKA_URL: ${EUREKA_DOCKER_URL:-http://host.docker.internal:8761/eureka/}
+      EUREKA_PREFER_IP_ADDRESS: "false"
+      EUREKA_HOSTNAME: ${EUREKA_DOCKER_HOSTNAME:-host.docker.internal}
+      EUREKA_INSTANCE_PORT: ${SERVER_PORT:-8086}
+    ports:
+      - "${SERVER_PORT:-8086}:8086"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:17
+    container_name: ms-disponibilidade-postgres
+    environment:
+      POSTGRES_DB: ${DB_NAME:-disponibilidade_db}
+      POSTGRES_USER: ${DB_USERNAME:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+    ports:
+      - "${DB_PORT:-5446}:5432"
+    volumes:
+      - disponibilidade-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+volumes:
+  disponibilidade-postgres:

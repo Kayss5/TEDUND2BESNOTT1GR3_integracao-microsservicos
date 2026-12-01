@@ -1,0 +1,63 @@
+# Sobe o ambiente completo: PostgreSQL (um banco por serviço), ms-seguranca (8082) e ms-docente (8089).
+# O ms-docente depende do ms-seguranca, então clone os dois repositórios lado a lado:
+#   pasta/
+#   ├── ms-seguranca/
+#   └── ms-docente/   <- rode daqui
+#
+#   cp .env.example .env   (preencha os valores)
+#   docker compose up -d --build
+# Só o banco (para rodar os serviços pela IDE):  docker compose up -d postgres
+name: tedund-microsservicos
+
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: postgres
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - ./initdb:/docker-entrypoint-initdb.d:ro
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d db_docente"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  ms-seguranca:
+    build: ../ms-seguranca
+    env_file: .env
+    environment:
+      DB_HOST: postgres
+      JWT_ARQUIVO_CHAVE: /app/chaves/jwt-rsa.json
+      # Discovery rodando fora do Docker (na sua máquina); troque por http://service-discovery:8761/eureka se ele subir neste compose
+      EUREKA_URL: ${EUREKA_URL_DOCKER:-http://host.docker.internal:8761/eureka}
+    ports:
+      - "8082:8082"
+    volumes:
+      - chaves-jwt:/app/chaves
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  ms-docente:
+    build: .
+    env_file: .env
+    environment:
+      DB_HOST: postgres
+      SEGURANCA_URL: http://ms-seguranca:8082
+      EUREKA_URL: ${EUREKA_URL_DOCKER:-http://host.docker.internal:8761/eureka}
+    ports:
+      - "8089:8089"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      ms-seguranca:
+        condition: service_started
+
+volumes:
+  pgdata:
+  chaves-jwt:

@@ -1,0 +1,16 @@
+# PostgreSQL exclusivo do ms-mapa-final
+# Subir: docker compose up -d
+services:
+  postgres-mapa-final:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: mapa_final_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5437:5432"
+    volumes:
+      - pg_mapa_final:/var/lib/postgresql/data
+
+volumes:
+  pg_mapa_final:

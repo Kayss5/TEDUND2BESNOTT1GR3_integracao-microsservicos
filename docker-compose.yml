@@ -1,0 +1,212 @@
+# Sistema de Gestão de Disponibilidade Docente - versão em microsserviços (TED 2ª unidade, Grupo 03)
+#
+#   cp .env.example .env        (opcional: troque as senhas e chaves)
+#   docker compose up -d --build
+#
+# Painel do Eureka: http://localhost:8761  ·  API Gateway (entrada do front): http://localhost:8080/api
+# Requer Docker Compose 2.17+ (usa dockerfile_inline).
+name: tedund-microsservicos
+
+# Mesmo build para todos os serviços (o código de cada pasta não foi alterado):
+# remove target/ antigo, corrige quebra de linha do mvnw (CRLF do Windows), empacota sem testes.
+x-dockerfile: &dockerfile |
+  FROM eclipse-temurin:25-jdk AS build
+  WORKDIR /app
+  COPY . .
+  RUN rm -rf target && sed -i 's/\r$//' mvnw && chmod +x mvnw && ./mvnw -B -q -DskipTests package
+  FROM eclipse-temurin:25-jre
+  WORKDIR /app
+  COPY --from=build /app/target/*.jar app.jar
+  ENTRYPOINT ["java", "-jar", "app.jar"]
+
+x-pg-env: &pg-env
+  POSTGRES_USER: ${DB_USER:-postgres}
+  POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+
+# Um PostgreSQL por serviço (Database per Service)
+x-postgres: &postgres
+  image: postgres:17
+  restart: unless-stopped
+  healthcheck:
+    test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+    interval: 5s
+    timeout: 5s
+    retries: 20
+
+x-eureka: &eureka-url http://service-discovery:8761/eureka/
+
+services:
+
+  # ---------------------------------------------------------------- infraestrutura
+  service-discovery:
+    build: { context: ./service-discovery, dockerfile_inline: *dockerfile }
+    ports: ["8761:8761"]
+
+  api-gateway:
+    build: { context: ./api-gateway, dockerfile_inline: *dockerfile }
+    ports: ["8080:8080"]
+    environment:
+      EUREKA_URL: *eureka-url
+      JWT_SECRET: ${JWT_SECRET:-desenvolvimento-local-chave-compartilhada-32}
+    depends_on: [service-discovery]
+
+  # ---------------------------------------------------------------- microsserviços
+  ms-auditoria:                     # 8081 · lanaajs
+    build: { context: ./ms-auditoria, dockerfile_inline: *dockerfile }
+    ports: ["8081:8081"]
+    environment:
+      DB_URL: jdbc:postgresql://pg-auditoria:5432/auditoria_db
+      DB_USER: ${DB_USER:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:-postgres}
+      EUREKA_URL: *eureka-url
+      JWT_SECRET: ${JWT_SECRET:-desenvolvimento-local-chave-compartilhada-32}
+    depends_on:
+      service-discovery: { condition: service_started }
+      pg-auditoria: { condition: service_healthy }
+
+  ms-seguranca:                     # 8082 · AndreLuisT7
+    build: { context: ./ms-seguranca, dockerfile_inline: *dockerfile }
+    ports: ["8082:8082"]
+    environment:
+      DB_HOST: pg-seguranca
+      DB_PORT: "5432"
+      DB_NAME_SEGURANCA: db_seguranca
+      DB_USER: ${DB_USER:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:-postgres}
+      INTERNAL_KEY: ${INTERNAL_KEY:-dev-chave-interna-troque-isto}
+      JWT_ARQUIVO_CHAVE: /app/chaves/jwt-rsa.json
+      JWT_EXPIRACAO_MINUTOS: ${JWT_EXPIRACAO_MINUTOS:-480}
+      FRONTEND_ORIGINS: ${FRONTEND_ORIGINS:-http://localhost:4200}
+      EUREKA_ENABLED: "true"
+      EUREKA_URL: *eureka-url
+    volumes:
+      - chaves-jwt:/app/chaves
+    depends_on:
+      service-discovery: { condition: service_started }
+      pg-seguranca: { condition: service_healthy }
+
+  ms-instituicao:                   # 8083 · EduuA (H2 em memória no código atual)
+    build: { context: ./ms-instituicao, dockerfile_inline: *dockerfile }
+    ports: ["8083:8083"]
+
+  ms-curso:                         # 8084 · EduuA (H2 em memória no código atual)
+    build: { context: ./ms-curso, dockerfile_inline: *dockerfile }
+    ports: ["8084:8084"]
+
+  ms-grade-horarios:                # 8085 · KaykeQueiroz
+    build: { context: ./ms-grade-horarios, dockerfile_inline: *dockerfile }
+    ports: ["8085:8085"]
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://pg-grade-horarios:5432/grade_horarios_db
+      DB_USERNAME: ${DB_USER:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:-postgres}
+      EUREKA_URL: *eureka-url
+    depends_on:
+      service-discovery: { condition: service_started }
+      pg-grade-horarios: { condition: service_healthy }
+
+  ms-disponibilidade:               # 8086 · KaykeQueiroz
+    build: { context: ./ms-disponibilidade, dockerfile_inline: *dockerfile }
+    ports: ["8086:8086"]
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://pg-disponibilidade:5432/disponibilidade_db
+      DB_USERNAME: ${DB_USER:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:-postgres}
+      EUREKA_URL: *eureka-url
+    depends_on:
+      service-discovery: { condition: service_started }
+      pg-disponibilidade: { condition: service_healthy }
+
+  ms-mapa-final:                    # 8087 · Kayss5
+    build: { context: ./ms-mapa-final, dockerfile_inline: *dockerfile }
+    ports: ["8087:8087"]
+    environment:
+      DB_HOST: pg-mapa-final
+      DB_PORT: "5432"
+      DB_USER: ${DB_USER:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:-postgres}
+      EUREKA_URL: *eureka-url
+    depends_on:
+      service-discovery: { condition: service_started }
+      pg-mapa-final: { condition: service_healthy }
+
+  ms-relatorios:                    # 8088 · Kayss5
+    build: { context: ./ms-relatorios, dockerfile_inline: *dockerfile }
+    ports: ["8088:8088"]
+    environment:
+      DB_HOST: pg-relatorios
+      DB_PORT: "5432"
+      DB_USER: ${DB_USER:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:-postgres}
+      EUREKA_URL: *eureka-url
+    depends_on:
+      service-discovery: { condition: service_started }
+      pg-relatorios: { condition: service_healthy }
+
+  ms-docente:                       # 8089 · AndreLuisT7
+    build: { context: ./ms-docente, dockerfile_inline: *dockerfile }
+    ports: ["8089:8089"]
+    environment:
+      DB_HOST: pg-docente
+      DB_PORT: "5432"
+      DB_NAME_DOCENTE: db_docente
+      DB_USER: ${DB_USER:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:-postgres}
+      SEGURANCA_URL: http://ms-seguranca:8082
+      INTERNAL_KEY: ${INTERNAL_KEY:-dev-chave-interna-troque-isto}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@ucsal.br}
+      ADMIN_SENHA: ${ADMIN_SENHA:-admin12345}
+      ADMIN_CENTRO_ACADEMICO_ID: ${ADMIN_CENTRO_ACADEMICO_ID:-1}
+      FRONTEND_ORIGINS: ${FRONTEND_ORIGINS:-http://localhost:4200}
+      EUREKA_ENABLED: "true"
+      EUREKA_URL: *eureka-url
+    depends_on:
+      service-discovery: { condition: service_started }
+      pg-docente: { condition: service_healthy }
+      ms-seguranca: { condition: service_started }
+
+  # ---------------------------------------------------------------- bancos (um por serviço)
+  pg-auditoria:
+    <<: *postgres
+    environment: { <<: *pg-env, POSTGRES_DB: auditoria_db }
+    volumes: [pg-auditoria:/var/lib/postgresql/data]
+
+  pg-seguranca:
+    <<: *postgres
+    environment: { <<: *pg-env, POSTGRES_DB: db_seguranca }
+    volumes: [pg-seguranca:/var/lib/postgresql/data]
+
+  pg-grade-horarios:
+    <<: *postgres
+    environment: { <<: *pg-env, POSTGRES_DB: grade_horarios_db }
+    volumes: [pg-grade-horarios:/var/lib/postgresql/data]
+
+  pg-disponibilidade:
+    <<: *postgres
+    environment: { <<: *pg-env, POSTGRES_DB: disponibilidade_db }
+    volumes: [pg-disponibilidade:/var/lib/postgresql/data]
+
+  pg-mapa-final:
+    <<: *postgres
+    environment: { <<: *pg-env, POSTGRES_DB: mapa_final_db }
+    volumes: [pg-mapa-final:/var/lib/postgresql/data]
+
+  pg-relatorios:
+    <<: *postgres
+    environment: { <<: *pg-env, POSTGRES_DB: relatorios_db }
+    volumes: [pg-relatorios:/var/lib/postgresql/data]
+
+  pg-docente:
+    <<: *postgres
+    environment: { <<: *pg-env, POSTGRES_DB: db_docente }
+    volumes: [pg-docente:/var/lib/postgresql/data]
+
+volumes:
+  chaves-jwt:
+  pg-auditoria:
+  pg-seguranca:
+  pg-grade-horarios:
+  pg-disponibilidade:
+  pg-mapa-final:
+  pg-relatorios:
+  pg-docente:

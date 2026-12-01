@@ -1,0 +1,60 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      server:
+        webflux:
+          routes:
+            - id: seguranca
+              uri: lb://ms-seguranca
+              predicates:
+                - Path=/api/auth/**
+            - id: docentes
+              uri: lb://ms-docente
+              predicates:
+                - Path=/api/docentes/**
+            - id: instituicao
+              uri: lb://ms-instituicao
+              predicates:
+                - Path=/api/ies/**,/api/centros-academicos/**
+            - id: cursos
+              uri: lb://ms-curso
+              predicates:
+                - Path=/api/cursos/**,/api/disciplinas/**
+            - id: grade-horarios
+              uri: lb://ms-grade-horarios
+              predicates:
+                - Path=/api/horarios-colaborador/**
+            - id: disponibilidade
+              uri: lb://ms-disponibilidade
+              predicates:
+                - Path=/api/horarios-usuario/**,/api/interesses-disciplinas/**
+            - id: mapa-final
+              uri: lb://ms-mapa-final
+              predicates:
+                - Path=/api/mapa-final/**
+            - id: relatorios
+              uri: lb://ms-relatorios
+              predicates:
+                - Path=/api/relatorios/**
+            - id: auditoria
+              uri: lb://ms-auditoria
+              predicates:
+                - Path=/api/auditoria,/api/auditoria/**
+              filters:
+                - RewritePath=/api/auditoria(?<remaining>/?.*), /auditorias$\{remaining}
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
+  instance:
+    prefer-ip-address: true
+
+app:
+  jwt:
+    secret: ${JWT_SECRET:desenvolvimento-local-chave-compartilhada-32} # Configure a mesma chave usada pelo ms-seguranca (mínimo 32 caracteres).

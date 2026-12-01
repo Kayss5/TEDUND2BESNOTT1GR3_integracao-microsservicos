@@ -1,0 +1,47 @@
+### Registrar disponibilidade
+POST http://localhost:8086/api/horarios-usuario
+Content-Type: application/json
+
+{
+  "dia": "SEGUNDA",
+  "horarioInicio": "07:00",
+  "horarioFim": "12:00",
+  "semestre": "2026.2",
+  "docenteId": 10,
+  "docenteNome": "Maria Silva",
+  "docenteMatricula": "20260010",
+  "gradeAtiva": [
+    {
+      "dia": "SEGUNDA",
+      "horarioInicio": "07:00",
+      "horarioFim": "12:00",
+      "semestre": "2026.2",
+      "status": "ATIVO"
+    }
+  ]
+}
+
+### Listar disponibilidades
+GET http://localhost:8086/api/horarios-usuario?semestre=2026.2&docenteId=10&status=ATIVO
+
+### Buscar disponibilidade
+GET http://localhost:8086/api/horarios-usuario/1
+
+### Inativar disponibilidade
+PATCH http://localhost:8086/api/horarios-usuario/1/inativar
+
+### Registrar interesse
+POST http://localhost:8086/api/interesses-disciplinas
+Content-Type: application/json
+
+{
+  "disciplinaId": 4,
+  "disciplinaSigla": "BD1",
+  "disciplinaDescricao": "Banco de Dados I",
+  "prioridade": 1,
+  "semestre": "2026.2",
+  "docenteId": 10
+}
+
+### Listar interesses
+GET http://localhost:8086/api/interesses-disciplinas?semestre=2026.2&docenteId=10
