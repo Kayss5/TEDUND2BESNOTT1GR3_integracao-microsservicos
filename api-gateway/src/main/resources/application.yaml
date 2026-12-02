@@ -8,6 +8,10 @@ spring:
     gateway:
       server:
         webflux:
+          # O CORS é resolvido no gateway; alguns serviços (ms-seguranca, ms-docente) também respondem
+          # com cabeçalhos CORS. Mantém só o primeiro para o navegador não rejeitar a resposta duplicada.
+          default-filters:
+            - DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials, RETAIN_FIRST
           routes:
             - id: seguranca
               uri: lb://ms-seguranca
@@ -33,14 +37,13 @@ spring:
               uri: lb://ms-disponibilidade
               predicates:
                 - Path=/api/horarios-usuario/**,/api/interesses-disciplinas/**
-            - id: mapa-final
-              uri: lb://ms-mapa-final
-              predicates:
-                - Path=/api/mapa-final/**
-            - id: relatorios
+            # /api/mapa-final/** NÃO tem rota: é atendido por MapaFinalOrquestradorController (orquestração).
+            # Os GET de /api/relatorios/** (exceto /emitidos) também são orquestrados por controller
+            # (RelatoriosOrquestradorController); só o histórico é repassado direto.
+            - id: relatorios-historico
               uri: lb://ms-relatorios
               predicates:
-                - Path=/api/relatorios/**
+                - Path=/api/relatorios/emitidos,/api/relatorios/emitidos/**
             - id: auditoria
               uri: lb://ms-auditoria
               predicates:
@@ -56,5 +59,10 @@ eureka:
     prefer-ip-address: true
 
 app:
+  # JWT: o ms-seguranca emite RS256 (emissor tedund-ms-seguranca); o gateway só valida pela chave pública (JWKS).
   jwt:
-    secret: ${JWT_SECRET:desenvolvimento-local-chave-compartilhada-32} # Configure a mesma chave usada pelo ms-seguranca (mínimo 32 caracteres).
+    emissor: tedund-ms-seguranca
+    jwk-set-uri: ${SEGURANCA_URL:http://localhost:8082}/.well-known/jwks.json
+  # RNF005: origens do front Angular autorizadas, separadas por vírgula
+  cors:
+    allowed-origins: ${FRONTEND_ORIGINS:http://localhost:4200}

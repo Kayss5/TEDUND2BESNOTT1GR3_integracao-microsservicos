@@ -63,10 +63,11 @@ Pré-requisitos: JDK 25 e Docker.
 
 2. Inicie o Service Discovery (Eureka) na porta `8761`.
 
-3. Configure a variável `JWT_SECRET` com exatamente a mesma chave usada pelo
-   serviço que emite os tokens (no TED, o `ms-seguranca`/API responsável pelo login).
-   A chave deve ter no mínimo 32 caracteres. O emissor esperado é `tedund-api` e
-   o token deve conter a claim `perfis`.
+3. O token é validado pela chave pública do `ms-seguranca` (JWT RS256, emissor
+   `tedund-ms-seguranca`, claim `perfis`), buscada em
+   `${SEGURANCA_URL}/.well-known/jwks.json` (padrão `http://localhost:8082`). Não há
+   segredo compartilhado para configurar. O serviço sobe mesmo se o `ms-seguranca` ainda
+   não estiver no ar; a chave só é buscada na primeira requisição autenticada.
 
 4. Execute:
 
@@ -81,7 +82,13 @@ No Windows:
 ```
 
 O `docker-compose.yml` expõe o PostgreSQL na porta `5433`. As configurações podem
-ser sobrescritas por `DB_URL`, `DB_USER`, `DB_PASSWORD` e `EUREKA_URL`.
+ser sobrescritas por `DB_URL`, `DB_USER`, `DB_PASSWORD`, `EUREKA_URL` e `SEGURANCA_URL`.
+
+## Testes
+
+```bash
+./mvnw test
+```
 
 ## Observações de integração
 
