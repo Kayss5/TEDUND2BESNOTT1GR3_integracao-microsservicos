@@ -10,6 +10,7 @@ spring:
   jpa:
     hibernate:
       ddl-auto: update
+    open-in-view: false
     show-sql: false
 eureka:
   instance:
@@ -18,6 +19,8 @@ eureka:
     service-url:
       defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
 
+# JWT: o ms-seguranca emite RS256 (emissor tedund-ms-seguranca); aqui só se valida pela chave pública (JWKS).
 app:
   jwt:
-    secret: ${JWT_SECRET:desenvolvimento-local-chave-compartilhada-32}
+    emissor: tedund-ms-seguranca
+    jwk-set-uri: ${SEGURANCA_URL:http://localhost:8082}/.well-known/jwks.json

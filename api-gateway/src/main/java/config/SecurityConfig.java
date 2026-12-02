@@ -1,4 +1,4 @@
-package com.arq_software_project.apigateway.config;
+package config;
 
 import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
