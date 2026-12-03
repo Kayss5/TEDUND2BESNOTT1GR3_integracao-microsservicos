@@ -130,7 +130,6 @@ Para o sistema funcionar junto e com o front sem alterações, estas pastas fora
 | --- | --- | --- | --- |
 | 1 | O `ms-docente` **chama o `ms-seguranca` diretamente** para criar e atualizar a credencial de login (`/internal/credenciais`, com chave interna). | Fere a regra "os microsserviços não chamam uns aos outros". Funciona, mas é uma exceção à arquitetura. | **Decisão do grupo**: documentar como exceção (credencial é parte do cadastro do docente) ou mover para o gateway, o que muda o cadastro de docentes e a criação do administrador em 3 serviços. AndreLuisT7, lanaajs. |
 | 2 | Os repositórios individuais estão atrás desta versão nas pastas marcadas com ² na tabela. | Se alguém copiar a pasta do repositório individual para cá, perde os ajustes. | Cada responsável leva os ajustes para o próprio repositório. |
-| 3 | O `docker compose up` completo **ainda não foi executado** por ninguém do grupo nesta versão (ver [Estado dos testes](#estado-dos-testes)). | Podem aparecer erros de configuração que só se veem rodando. | Rodar o compose e o `scripts/testar-integracao.ps1`. |
 
 ## Estado dos testes
 Verificado em 03/12/2026 com JDK 25 (`./mvnw verify` em cada pasta): **os 11 serviços compilam e todos os testes passam (121 testes).**
@@ -144,7 +143,14 @@ Verificado em 03/12/2026 com JDK 25 (`./mvnw verify` em cada pasta): **os 11 ser
 | `ms-instituicao` | 18 | `ms-docente` | 17 |
 | `ms-curso` | 19 | | |
 
-Os testes de cada serviço rodam isolados (H2 em memória, serviços vizinhos simulados). O `docker-compose.yml` foi validado quanto à estrutura (serviços, portas, dependências, volumes e chaves duplicadas), mas o sistema completo **ainda não foi executado** junto: é o que o `scripts/testar-integracao.ps1` confere (pendência 3).
+Os testes de cada serviço rodam isolados (H2 em memória, serviços vizinhos simulados).
+
+**Sistema completo:** em 03/12/2026 o `docker compose up` subiu os 20 contêineres (Docker Desktop com 4 GB de memória) e o `scripts/testar-integracao.ps1` passou nos **26 passos, sem falhas**: cadastros com validação do Centro Acadêmico, login do docente, grade, disponibilidade (dentro e fora da grade), interesses, Mapa Final (incluindo o 409 de horário ocupado), os 5 relatórios e o histórico, permissões (401 e 403) e auditoria.
+
+Observações sobre o Docker:
+- Cada serviço Java está limitado a 320 MB de heap (`JAVA_TOOL_OPTIONS` no Dockerfile do compose). Sem isso, as 11 JVMs subindo juntas esgotavam a memória e alguns serviços caíam com a conexão do banco expirada.
+- Os serviços têm `restart: on-failure`: se um cair na subida, o Docker tenta de novo.
+- O build usa um cache compartilhado do Maven: a primeira vez baixa as dependências (alguns minutos), e as seguintes reaproveitam o cache.
 
 ## Como atualizar este repositório
 Quando um serviço mudar no repositório de origem, substitua a pasta dele pelo código do novo commit e atualize a tabela de serviços. Por exemplo, a partir de um clone atualizado do repositório de origem:
