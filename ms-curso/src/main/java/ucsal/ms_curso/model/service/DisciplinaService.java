@@ -1,10 +1,10 @@
 package ucsal.ms_curso.model.service;
 
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
-import ucsal.ms_curso.dto.DisciplinaDTO;
+import ucsal.ms_curso.dto.DisciplinaRequest;
+import ucsal.ms_curso.dto.DisciplinaResponse;
+import ucsal.ms_curso.exception.RecursoNaoEncontradoException;
 import ucsal.ms_curso.model.entity.Disciplina;
 import ucsal.ms_curso.model.entity.Status;
 import ucsal.ms_curso.model.repository.DisciplinaRepository;
@@ -23,51 +23,58 @@ public class DisciplinaService {
     }
 
     @Transactional(readOnly = true)
-    public List<DisciplinaDTO> listarTodos() {
-        return repository.findAll().stream().map(DisciplinaDTO::new).toList();
+    public List<DisciplinaResponse> listar(Status status) {
+        List<Disciplina> disciplinas = status == null
+                ? repository.findAll()
+                : repository.findAllByStatus(status);
+        return disciplinas.stream().map(DisciplinaResponse::from).toList();
     }
 
     @Transactional(readOnly = true)
-    public List<DisciplinaDTO> listarPorCurso(Long cursoId) {
+    public List<DisciplinaResponse> listarPorCurso(Long cursoId) {
         cursoService.buscarEntidade(cursoId); // 404 se o curso nao existir
-        return repository.findByCursoId(cursoId).stream().map(DisciplinaDTO::new).toList();
+        return repository.findByCursoId(cursoId).stream().map(DisciplinaResponse::from).toList();
     }
 
     @Transactional(readOnly = true)
-    public DisciplinaDTO buscarPorId(Long id) {
-        return new DisciplinaDTO(buscarEntidade(id));
+    public DisciplinaResponse buscarPorId(Long id) {
+        return DisciplinaResponse.from(buscarEntidade(id));
     }
 
+    // RF012
     @Transactional
-    public DisciplinaDTO criar(DisciplinaDTO dto) {
+    public DisciplinaResponse cadastrar(DisciplinaRequest request) {
         Disciplina disciplina = new Disciplina();
-        copiarDados(dto, disciplina);
-        return new DisciplinaDTO(repository.save(disciplina));
+        preencher(disciplina, request);
+        return DisciplinaResponse.from(repository.save(disciplina));
     }
 
+    // RF012
     @Transactional
-    public DisciplinaDTO atualizar(Long id, DisciplinaDTO dto) {
+    public DisciplinaResponse editar(Long id, DisciplinaRequest request) {
         Disciplina disciplina = buscarEntidade(id);
-        copiarDados(dto, disciplina);
-        return new DisciplinaDTO(repository.save(disciplina));
+        preencher(disciplina, request);
+        return DisciplinaResponse.from(disciplina);
     }
 
-    // Nao apaga do banco: apenas marca como INATIVO (igual ao monolito)
+    // RF012 / RN007: a disciplina nao e excluida, apenas inativada
     @Transactional
-    public DisciplinaDTO inativar(Long id) {
+    public DisciplinaResponse inativar(Long id) {
         Disciplina disciplina = buscarEntidade(id);
-        disciplina.setStatus(Status.INATIVO);
-        return new DisciplinaDTO(repository.save(disciplina));
+        disciplina.inativar();
+        return DisciplinaResponse.from(disciplina);
     }
 
     private Disciplina buscarEntidade(Long id) {
         return repository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Disciplina nao encontrada: " + id));
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Disciplina não encontrada: " + id));
     }
 
-    private void copiarDados(DisciplinaDTO dto, Disciplina disciplina) {
-        disciplina.setNome(dto.getNome());
-        disciplina.setCargaHoraria(dto.getCargaHoraria());
-        disciplina.setCurso(cursoService.buscarEntidade(dto.getCursoId()));
+    private void preencher(Disciplina disciplina, DisciplinaRequest request) {
+        disciplina.setSigla(request.sigla().trim());
+        disciplina.setDescricao(request.descricao().trim());
+        disciplina.setCargaHoraria(request.cargaHoraria());
+        // RN006: vinculada obrigatoriamente a um unico Curso (404 se nao existir)
+        disciplina.setCurso(cursoService.buscarEntidade(request.cursoId()));
     }
 }

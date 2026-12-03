@@ -1,14 +1,18 @@
 package ucsal.ms_instituicao.controller;
 
 import jakarta.validation.Valid;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import ucsal.ms_instituicao.dto.CentroAcademicoDTO;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+import ucsal.ms_instituicao.dto.CentroAcademicoRequest;
+import ucsal.ms_instituicao.dto.CentroAcademicoResponse;
+import ucsal.ms_instituicao.model.entity.Status;
 import ucsal.ms_instituicao.model.service.CentroAcademicoService;
 
+import java.net.URI;
 import java.util.List;
 
+// Mesmo contrato do CentroAcademicoController do monolito
 @RestController
 @RequestMapping("/api/centros-academicos")
 public class CentroAcademicoController {
@@ -20,27 +24,32 @@ public class CentroAcademicoController {
     }
 
     @GetMapping
-    public List<CentroAcademicoDTO> listar() {
-        return service.listarTodos();
+    public List<CentroAcademicoResponse> listar(@RequestParam(required = false) Status status) {
+        return service.listar(status);
     }
 
     @GetMapping("/{id}")
-    public CentroAcademicoDTO buscar(@PathVariable Long id) {
+    public CentroAcademicoResponse buscarPorId(@PathVariable Long id) {
         return service.buscarPorId(id);
     }
 
     @PostMapping
-    public ResponseEntity<CentroAcademicoDTO> criar(@Valid @RequestBody CentroAcademicoDTO dto) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(service.criar(dto));
+    public ResponseEntity<CentroAcademicoResponse> cadastrar(@RequestBody @Valid CentroAcademicoRequest request) {
+        CentroAcademicoResponse criado = service.cadastrar(request);
+        URI location = ServletUriComponentsBuilder.fromCurrentRequest()
+                .path("/{id}")
+                .buildAndExpand(criado.id())
+                .toUri();
+        return ResponseEntity.created(location).body(criado);
     }
 
     @PutMapping("/{id}")
-    public CentroAcademicoDTO atualizar(@PathVariable Long id, @Valid @RequestBody CentroAcademicoDTO dto) {
-        return service.atualizar(id, dto);
+    public CentroAcademicoResponse editar(@PathVariable Long id, @RequestBody @Valid CentroAcademicoRequest request) {
+        return service.editar(id, request);
     }
 
     @PatchMapping("/{id}/inativar")
-    public CentroAcademicoDTO inativar(@PathVariable Long id) {
+    public CentroAcademicoResponse inativar(@PathVariable Long id) {
         return service.inativar(id);
     }
 }

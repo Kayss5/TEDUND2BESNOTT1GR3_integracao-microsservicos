@@ -1,5 +1,6 @@
 package ucsal.ms_relatorios.dto.entrada;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
 import jakarta.validation.constraints.NotNull;
 import ucsal.ms_relatorios.model.entity.enums.DiaSemana;
 import ucsal.ms_relatorios.model.entity.enums.StatusCadastro;
@@ -46,9 +47,11 @@ public final class Dados {
             String motivoInatividade, Long centroAcademicoId) {
     }
 
-    // ms de disponibilidade: horários do colaborador (grade) ou do usuário (disponibilidade)
+    // Horários do colaborador (ms-grade-horarios) ou do usuário (ms-disponibilidade).
+    // A grade identifica quem cadastrou como "cadastradoPorId"; a disponibilidade, como "docenteId".
     public record Horario(
             @NotNull(message = "O id do horário é obrigatório") Long id,
+            @JsonAlias("cadastradoPorId")
             @NotNull(message = "O docente do horário é obrigatório") Long docenteId,
             String semestre,
             @NotNull(message = "O dia é obrigatório") DiaSemana dia,

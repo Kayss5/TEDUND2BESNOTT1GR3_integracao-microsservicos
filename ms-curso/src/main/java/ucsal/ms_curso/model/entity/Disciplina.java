@@ -4,19 +4,19 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 
+// Mesmos campos da entidade Disciplina do monolito
 @Getter
 @Setter
 @Entity
 @Table(name = "disciplina")
 public class Disciplina extends EntidadeBase {
 
-    @Column(nullable = false)
-    private String nome;
-
+    private String sigla;
+    private String descricao;
     private Integer cargaHoraria;
 
-    // Varias disciplinas pertencem a um curso (N:1)
-    @ManyToOne
+    // Curso 1 --oferece--> 0..* Disciplina (mesmo servico, entao FK real)
+    @ManyToOne(optional = false, fetch = FetchType.LAZY)
     @JoinColumn(name = "curso_id", nullable = false)
     private Curso curso;
 }

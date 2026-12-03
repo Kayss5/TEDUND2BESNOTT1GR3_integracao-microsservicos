@@ -1,14 +1,18 @@
 package ucsal.ms_curso.controller;
 
 import jakarta.validation.Valid;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import ucsal.ms_curso.dto.DisciplinaDTO;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+import ucsal.ms_curso.dto.DisciplinaRequest;
+import ucsal.ms_curso.dto.DisciplinaResponse;
+import ucsal.ms_curso.model.entity.Status;
 import ucsal.ms_curso.model.service.DisciplinaService;
 
+import java.net.URI;
 import java.util.List;
 
+// Mesmo contrato do DisciplinaController do monolito
 @RestController
 @RequestMapping("/api/disciplinas")
 public class DisciplinaController {
@@ -20,27 +24,32 @@ public class DisciplinaController {
     }
 
     @GetMapping
-    public List<DisciplinaDTO> listar() {
-        return service.listarTodos();
+    public List<DisciplinaResponse> listar(@RequestParam(required = false) Status status) {
+        return service.listar(status);
     }
 
     @GetMapping("/{id}")
-    public DisciplinaDTO buscar(@PathVariable Long id) {
+    public DisciplinaResponse buscarPorId(@PathVariable Long id) {
         return service.buscarPorId(id);
     }
 
     @PostMapping
-    public ResponseEntity<DisciplinaDTO> criar(@Valid @RequestBody DisciplinaDTO dto) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(service.criar(dto));
+    public ResponseEntity<DisciplinaResponse> cadastrar(@RequestBody @Valid DisciplinaRequest request) {
+        DisciplinaResponse criada = service.cadastrar(request);
+        URI location = ServletUriComponentsBuilder.fromCurrentRequest()
+                .path("/{id}")
+                .buildAndExpand(criada.id())
+                .toUri();
+        return ResponseEntity.created(location).body(criada);
     }
 
     @PutMapping("/{id}")
-    public DisciplinaDTO atualizar(@PathVariable Long id, @Valid @RequestBody DisciplinaDTO dto) {
-        return service.atualizar(id, dto);
+    public DisciplinaResponse editar(@PathVariable Long id, @RequestBody @Valid DisciplinaRequest request) {
+        return service.editar(id, request);
     }
 
     @PatchMapping("/{id}/inativar")
-    public DisciplinaDTO inativar(@PathVariable Long id) {
+    public DisciplinaResponse inativar(@PathVariable Long id) {
         return service.inativar(id);
     }
 }

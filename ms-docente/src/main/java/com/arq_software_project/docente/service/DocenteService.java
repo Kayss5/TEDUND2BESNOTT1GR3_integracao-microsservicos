@@ -80,7 +80,7 @@ public class DocenteService {
         if (docenteRepository.existsByEmailIgnoreCase(request.email().trim())) {
             throw new RegraNegocioException("Já existe um docente com o e-mail " + request.email().trim());
         }
-        CentroAcademicoResumo ca = centroAcademicoValidador.validar(request.centroAcademicoId());
+        CentroAcademicoResumo ca = centroAcademicoValidador.validar(request.centroAcademicoId(), request.centroAcademicoNome());
 
         Docente docente = new Docente();
         preencher(docente, request, ca);
@@ -111,7 +111,7 @@ public class DocenteService {
         if (docenteRepository.existsByEmailIgnoreCaseAndIdNot(request.email().trim(), id)) {
             throw new RegraNegocioException("Já existe um docente com o e-mail " + request.email().trim());
         }
-        CentroAcademicoResumo ca = centroAcademicoValidador.validar(request.centroAcademicoId());
+        CentroAcademicoResumo ca = centroAcademicoValidador.validar(request.centroAcademicoId(), request.centroAcademicoNome());
         preencher(docente, request, ca);
         // Sem "perfis" no corpo, os perfis atuais são mantidos (ex.: o administrador inicial)
         // Com "perfis", eles substituem os atuais exatamente como enviados (RN009)

@@ -10,7 +10,8 @@ import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClientException;
 
 // RN005: o docente é vinculado a um único Centro Acadêmico, que pertence a outro microsserviço.
-// Ponto de extensão: com ESTRUTURA_URL vazio (serviço ainda não definido pela equipe) o id é aceito sem validar.
+// Com ESTRUTURA_URL vazio (padrão no repositório integrado, por causa da regra de orquestração) quem valida
+// o CA é o API Gateway, que também envia o nome em "centroAcademicoNome"; aqui só se guarda o que chegou.
 @Slf4j
 @Component
 public class CentroAcademicoValidador {
@@ -30,10 +31,11 @@ public class CentroAcademicoValidador {
         return cliente != null;
     }
 
-    // Devolve o CA (com o nome, quando validado) ou lança 404 / 503
-    public CentroAcademicoResumo validar(Long centroAcademicoId) {
+    // Devolve o CA (com o nome, quando validado) ou lança 404 / 503.
+    // nomeInformado: nome enviado pelo gateway, usado quando a validação direta está desligada.
+    public CentroAcademicoResumo validar(Long centroAcademicoId, String nomeInformado) {
         if (cliente == null) {
-            return new CentroAcademicoResumo(centroAcademicoId, null);
+            return new CentroAcademicoResumo(centroAcademicoId, nomeInformado);
         }
         try {
             CentroAcademicoResumo ca = cliente.buscar(centroAcademicoId);

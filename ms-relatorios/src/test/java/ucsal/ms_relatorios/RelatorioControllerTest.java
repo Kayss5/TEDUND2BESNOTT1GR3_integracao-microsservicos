@@ -77,6 +77,27 @@ class RelatorioControllerTest {
     }
 
     @Test
+    void diasHorariosAceitaOFormatoDaGradeDeHorarios() throws Exception {
+        // Exatamente como o ms-grade-horarios devolve: quem cadastrou vem em "cadastradoPorId"
+        String corpo = """
+                {
+                  "semestre": "2027.1",
+                  "horarios": [{ "id": 7, "dia": "SEGUNDA", "horarioInicio": "19:00:00", "horarioFim": "21:30:00",
+                                 "semestre": "2027.1", "status": "ATIVO", "cadastradoPorId": 1,
+                                 "cadastradoPorNome": "Ana", "dataCadastramento": "2026-12-01T10:00:00" }],
+                  "docentes": [{ "id": 1, "matricula": "M1", "nomeCompleto": "Ana Souza", "status": "ATIVO" }]
+                }
+                """;
+
+        mvc.perform(post("/api/relatorios/colaborador/dias-horarios")
+                        .contentType(MediaType.APPLICATION_JSON).content(corpo))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.dias[0].dia").value("SEGUNDA"))
+                .andExpect(jsonPath("$.dias[0].horarios[0].id").value(7))
+                .andExpect(jsonPath("$.dias[0].horarios[0].cadastradoPor").value("Ana Souza"));
+    }
+
+    @Test
     void relatorioDoUsuarioExigeODocente() throws Exception {
         mvc.perform(post("/api/relatorios/usuario").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"emitidoPor\": \"ana@ucsal.br\", \"semestre\": \"2027.1\"}"))

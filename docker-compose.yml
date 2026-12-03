@@ -173,6 +173,9 @@ services:
       DB_USER: ${DB_USER:-postgres}
       DB_PASSWORD: ${DB_PASSWORD:-postgres}
       SEGURANCA_URL: http://ms-seguranca:8082
+      # Vazio de propósito: quem valida o Centro Acadêmico é o API Gateway (orquestração),
+      # e o ms-docente só guarda o id e o nome que o gateway envia.
+      ESTRUTURA_URL: ""
       INTERNAL_KEY: ${INTERNAL_KEY:-dev-chave-interna-troque-isto}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@ucsal.br}
       ADMIN_SENHA: ${ADMIN_SENHA:-admin12345}

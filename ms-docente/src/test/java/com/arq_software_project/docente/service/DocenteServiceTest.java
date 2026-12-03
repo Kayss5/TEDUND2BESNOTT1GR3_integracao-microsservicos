@@ -41,7 +41,7 @@ class DocenteServiceTest {
 
     @BeforeEach
     void setUp() {
-        when(validador.validar(anyLong())).thenAnswer(inv -> new CentroAcademicoResumo(inv.getArgument(0), "CCET"));
+        when(validador.validar(anyLong(), any())).thenAnswer(inv -> new CentroAcademicoResumo(inv.getArgument(0), "CCET"));
         when(repository.saveAndFlush(any(Docente.class))).thenAnswer(inv -> {
             Docente d = inv.getArgument(0);
             ReflectionTestUtils.setField(d, "id", 42L);
@@ -122,6 +122,6 @@ class DocenteServiceTest {
     }
 
     private static DocenteRequest request(Set<Perfil> perfis, String senha) {
-        return new DocenteRequest("2026001", "Maria Silva", "maria@ucsal.br", null, senha, perfis, 1L);
+        return new DocenteRequest("2026001", "Maria Silva", "maria@ucsal.br", null, senha, perfis, 1L, null);
     }
 }

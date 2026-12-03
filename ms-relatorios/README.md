@@ -59,7 +59,7 @@ Campos usados de cada registro:
 | Curso | **id**, sigla, descricao, status, centroAcademicoId |
 | Disciplina | **id**, sigla, descricao |
 | Docente | **id**, matricula, nomeCompleto, email, status, motivoInatividade, centroAcademicoId |
-| Horário / disponibilidade | **id**, **docenteId**, semestre, **dia**, **horarioInicio**, **horarioFim**, status |
+| Horário / disponibilidade | **id**, **docenteId** (ou `cadastradoPorId`, como vem da grade), semestre, **dia**, **horarioInicio**, **horarioFim**, status |
 | Interesse | id, **docenteId**, **disciplinaId**, semestre, **prioridade** |
 
 Exemplo (estrutura):

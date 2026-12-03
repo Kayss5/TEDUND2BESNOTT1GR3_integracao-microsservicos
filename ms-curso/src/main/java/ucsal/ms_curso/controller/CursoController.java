@@ -1,16 +1,20 @@
 package ucsal.ms_curso.controller;
 
 import jakarta.validation.Valid;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import ucsal.ms_curso.dto.CursoDTO;
-import ucsal.ms_curso.dto.DisciplinaDTO;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+import ucsal.ms_curso.dto.CursoRequest;
+import ucsal.ms_curso.dto.CursoResponse;
+import ucsal.ms_curso.dto.DisciplinaResponse;
+import ucsal.ms_curso.model.entity.Status;
 import ucsal.ms_curso.model.service.CursoService;
 import ucsal.ms_curso.model.service.DisciplinaService;
 
+import java.net.URI;
 import java.util.List;
 
+// Mesmo contrato do CursoController do monolito
 @RestController
 @RequestMapping("/api/cursos")
 public class CursoController {
@@ -24,32 +28,38 @@ public class CursoController {
     }
 
     @GetMapping
-    public List<CursoDTO> listar() {
-        return service.listarTodos();
+    public List<CursoResponse> listar(@RequestParam(required = false) Status status) {
+        return service.listar(status);
     }
 
     @GetMapping("/{id}")
-    public CursoDTO buscar(@PathVariable Long id) {
+    public CursoResponse buscarPorId(@PathVariable Long id) {
         return service.buscarPorId(id);
     }
 
+    // Rota extra do microsservico: disciplinas de um curso
     @GetMapping("/{id}/disciplinas")
-    public List<DisciplinaDTO> listarDisciplinas(@PathVariable Long id) {
+    public List<DisciplinaResponse> listarDisciplinas(@PathVariable Long id) {
         return disciplinaService.listarPorCurso(id);
     }
 
     @PostMapping
-    public ResponseEntity<CursoDTO> criar(@Valid @RequestBody CursoDTO dto) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(service.criar(dto));
+    public ResponseEntity<CursoResponse> cadastrar(@RequestBody @Valid CursoRequest request) {
+        CursoResponse criado = service.cadastrar(request);
+        URI location = ServletUriComponentsBuilder.fromCurrentRequest()
+                .path("/{id}")
+                .buildAndExpand(criado.id())
+                .toUri();
+        return ResponseEntity.created(location).body(criado);
     }
 
     @PutMapping("/{id}")
-    public CursoDTO atualizar(@PathVariable Long id, @Valid @RequestBody CursoDTO dto) {
-        return service.atualizar(id, dto);
+    public CursoResponse editar(@PathVariable Long id, @RequestBody @Valid CursoRequest request) {
+        return service.editar(id, request);
     }
 
     @PatchMapping("/{id}/inativar")
-    public CursoDTO inativar(@PathVariable Long id) {
+    public CursoResponse inativar(@PathVariable Long id) {
         return service.inativar(id);
     }
 }

@@ -35,6 +35,11 @@ public record DocenteRequest(
 
         // RN005: vinculado obrigatoriamente a um único CA
         @NotNull(message = "O Centro Acadêmico é obrigatório")
-        Long centroAcademicoId
+        Long centroAcademicoId,
+
+        // Preenchido pelo API Gateway (orquestrador) depois de validar o CA no ms-instituicao.
+        // Usado quando a validação direta está desligada (ESTRUTURA_URL vazio).
+        @Size(max = 255)
+        String centroAcademicoNome
 ) {
 }

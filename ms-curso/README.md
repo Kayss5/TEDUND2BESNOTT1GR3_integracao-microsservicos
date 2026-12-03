@@ -7,6 +7,8 @@ Microsserviço de **Cursos** e **Disciplinas**.
 - Registro: Eureka (`http://localhost:8761/eureka`)
 - Segurança: JWT emitido pelo `ms-seguranca` (`tedund-ms-seguranca`), validado pela chave pública em `http://localhost:8082/.well-known/jwks.json`
 
+O contrato REST (rotas, nomes dos campos JSON e formato dos erros) é **o mesmo do monolito**, para o front-end Angular continuar funcionando sem mudanças através do API gateway. A única diferença é o campo opcional `centroAcademicoNome` na requisição do curso (veja abaixo).
+
 ## Pré-requisitos
 
 - Java 25
@@ -67,66 +69,139 @@ Todas as rotas exigem token (`Authorization: Bearer <token>`).
 
 ## Endpoints
 
+Não existe exclusão física: os registros só são **inativados** (`status` = `INATIVO`).
+Todo registro novo começa com `status` = `ATIVO` e recebe `dataCadastramento` automaticamente.
+
 ### Cursos — `/api/cursos`
 
-| Método | Rota | Descrição |
+| Método | Rota | Resposta |
 |---|---|---|
-| GET | `/api/cursos` | Lista todos |
-| GET | `/api/cursos/{id}` | Busca por id |
-| GET | `/api/cursos/{id}/disciplinas` | Lista as disciplinas do curso |
-| POST | `/api/cursos` | Cria |
-| PUT | `/api/cursos/{id}` | Atualiza |
-| PATCH | `/api/cursos/{id}/inativar` | Inativa (não apaga) |
+| GET | `/api/cursos` | 200 — lista (filtro opcional `?status=ATIVO` ou `?status=INATIVO`) |
+| GET | `/api/cursos/{id}` | 200 — curso |
+| GET | `/api/cursos/{id}/disciplinas` | 200 — lista de disciplinas do curso (formato de Disciplina) |
+| POST | `/api/cursos` | 201 — criado, com header `Location` |
+| PUT | `/api/cursos/{id}` | 200 — atualizado |
+| PATCH | `/api/cursos/{id}/inativar` | 200 — curso inativado (com corpo) |
+
+Requisição (POST/PUT):
 
 ```json
-{ "nome": "ADS", "descricao": "Analise e Desenvolvimento de Sistemas", "cargaHoraria": 2400 }
+{
+  "sigla": "ADS",
+  "descricao": "Analise e Desenvolvimento de Sistemas",
+  "turnos": ["MATUTINO", "NOTURNO"],
+  "coordenador": "Maria",
+  "centroAcademicoId": 1,
+  "centroAcademicoNome": "Centro Academico Inicial"
+}
 ```
 
-### Disciplinas — `/api/disciplinas`
+| Campo | Regra |
+|---|---|
+| `sigla` | obrigatório, até 255 caracteres |
+| `descricao` | obrigatório, até 255 caracteres |
+| `turnos` | lista não vazia de `MATUTINO`, `VESPERTINO`, `NOTURNO` (repetições são removidas e a lista é ordenada nessa ordem) |
+| `coordenador` | obrigatório |
+| `centroAcademicoId` | obrigatório |
+| `centroAcademicoNome` | opcional — **preenchido pelo API gateway** |
 
-| Método | Rota | Descrição |
-|---|---|---|
-| GET | `/api/disciplinas` | Lista todas |
-| GET | `/api/disciplinas/{id}` | Busca por id |
-| POST | `/api/disciplinas` | Cria |
-| PUT | `/api/disciplinas/{id}` | Atualiza |
-| PATCH | `/api/disciplinas/{id}/inativar` | Inativa (não apaga) |
+#### Centro Acadêmico (vínculo com o ms-instituicao)
 
-```json
-{ "nome": "Programacao Java", "cargaHoraria": 80, "cursoId": 1 }
-```
+O Centro Acadêmico mora no **ms-instituicao**. Pela regra do grupo, os microsserviços **não chamam uns aos outros** e não há chave estrangeira entre bancos de serviços diferentes. Por isso o curso guarda apenas:
+
+- `centroAcademicoId` — o id do CA (obrigatório, sem FK);
+- `centroAcademicoNome` — uma cópia do nome do CA.
+
+Quem valida se o CA existe e **preenche `centroAcademicoNome`** na requisição é o **API gateway**, antes de encaminhar o POST/PUT para este serviço. O ms-curso apenas salva o que chegar (se o nome não vier, fica `null`).
 
 Resposta:
 
 ```json
-{ "id": 1, "nome": "Programacao Java", "cargaHoraria": 80, "cursoId": 1, "cursoNome": "ADS", "status": "ATIVO" }
+{
+  "id": 1,
+  "sigla": "ADS",
+  "descricao": "Analise e Desenvolvimento de Sistemas",
+  "turnos": ["MATUTINO", "NOTURNO"],
+  "coordenador": "Maria",
+  "centroAcademicoId": 1,
+  "centroAcademicoNome": "Centro Academico Inicial",
+  "status": "ATIVO",
+  "dataCadastramento": "2026-12-03T10:15:30.123"
+}
+```
+
+No banco, os turnos ficam em uma coluna de texto (`"MATUTINO,NOTURNO"`), como no monolito; valores desconhecidos são ignorados na leitura.
+
+### Disciplinas — `/api/disciplinas`
+
+| Método | Rota | Resposta |
+|---|---|---|
+| GET | `/api/disciplinas` | 200 — lista (filtro opcional `?status=ATIVO` ou `?status=INATIVO`) |
+| GET | `/api/disciplinas/{id}` | 200 — disciplina |
+| POST | `/api/disciplinas` | 201 — criada, com header `Location` |
+| PUT | `/api/disciplinas/{id}` | 200 — atualizada |
+| PATCH | `/api/disciplinas/{id}/inativar` | 200 — disciplina inativada (com corpo) |
+
+Requisição (POST/PUT):
+
+```json
+{ "sigla": "JAVA1", "descricao": "Programacao Java", "cargaHoraria": 80, "cursoId": 1 }
+```
+
+| Campo | Regra |
+|---|---|
+| `sigla` | obrigatório, até 255 caracteres |
+| `descricao` | obrigatório, até 255 caracteres |
+| `cargaHoraria` | obrigatório, maior que zero |
+| `cursoId` | obrigatório; o curso precisa existir (senão 404) |
+
+Resposta:
+
+```json
+{
+  "id": 1,
+  "sigla": "JAVA1",
+  "descricao": "Programacao Java",
+  "cargaHoraria": 80,
+  "cursoId": 1,
+  "cursoSigla": "ADS",
+  "status": "ATIVO",
+  "dataCadastramento": "2026-12-03T10:15:30.123"
+}
 ```
 
 Inativar um curso **não** inativa nem apaga as disciplinas dele, porque elas podem estar em uso nos interesses e na grade de horários de outros serviços.
 
 ## Erros
 
-Todos os erros seguem o formato **ProblemDetail**:
+Todos os erros seguem o formato **ProblemDetail**, igual ao `GlobalExceptionHandler` do monolito (`title`, `detail` e, nos erros de validação, o mapa `erros` campo → mensagem):
 
-| Status | Quando |
-|---|---|
-| 400 | Dados inválidos (lista dos campos em `campos`) |
-| 401 | Sem token ou token inválido |
-| 403 | Usuário sem o perfil exigido |
-| 404 | Curso ou Disciplina não encontrado |
+| Status | `title` | Quando |
+|---|---|---|
+| 400 | Erro de validação | Dados inválidos (campos em `erros`), JSON malformado/turno inválido ou `?status=` inválido |
+| 401 | — | Sem token ou token inválido |
+| 403 | — | Usuário sem o perfil exigido |
+| 404 | Recurso não encontrado | Curso ou Disciplina não encontrado |
+| 409 | Regra de negócio violada | Regra de negócio violada |
 
 ```json
-{ "type": "about:blank", "title": "Not Found", "status": 404, "detail": "Curso nao encontrado: 999", "instance": "/api/cursos/999" }
+{ "type": "about:blank", "title": "Erro de validação", "status": 400, "detail": "Dados inválidos",
+  "instance": "/api/cursos", "erros": { "turnos": "Os turnos oferecidos são obrigatórios" } }
+```
+
+```json
+{ "type": "about:blank", "title": "Recurso não encontrado", "status": 404,
+  "detail": "Curso não encontrado: 999", "instance": "/api/cursos/999" }
 ```
 
 ## Estrutura
 
 ```
 controller/          CursoController, DisciplinaController
-dto/                 CursoDTO, DisciplinaDTO
-model/entity/        EntidadeBase (id + status), Curso, Disciplina, Status
+dto/                 CursoRequest/CursoResponse, DisciplinaRequest/DisciplinaResponse
+model/entity/        EntidadeBase (id, dataCadastramento, status), Curso, Disciplina, Status, Turno
 model/repository/    CursoRepository, DisciplinaRepository
 model/service/       CursoService, DisciplinaService
 config/              SecurityConfig, JwtConfig
-exception/           GlobalExceptionHandler
+exception/           GlobalExceptionHandler, RecursoNaoEncontradoException (404), RegraNegocioException (409)
 ```

@@ -4,24 +4,20 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 
-import java.util.ArrayList;
-import java.util.List;
-
-// @Getter/@Setter em vez de @Data: evita toString/equals/hashCode em loop (IES -> CAs -> IES ...)
+// Mesmos campos da entidade IES do monolito
 @Getter
 @Setter
 @Entity
 @Table(name = "ies")
 public class Ies extends EntidadeBase {
 
-    @Column(nullable = false)
-    private String nome;
-
     private String sigla;
-    private String cnpj;
-    private String endereco;
+    private String nome;
+    private String emailCentral;
+    private String telefoneCentral;
+    private String reitor;
 
-    // Uma IES possui varios Centros Academicos (1:N)
-    @OneToMany(mappedBy = "ies")
-    private List<CentroAcademico> centrosAcademicos = new ArrayList<>();
+    // RF002: texto livre com as pro-reitorias, uma por linha
+    @Column(length = 1000)
+    private String proReitorias;
 }

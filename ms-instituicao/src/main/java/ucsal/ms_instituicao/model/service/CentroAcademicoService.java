@@ -1,10 +1,10 @@
 package ucsal.ms_instituicao.model.service;
 
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
-import ucsal.ms_instituicao.dto.CentroAcademicoDTO;
+import ucsal.ms_instituicao.dto.CentroAcademicoRequest;
+import ucsal.ms_instituicao.dto.CentroAcademicoResponse;
+import ucsal.ms_instituicao.exception.RecursoNaoEncontradoException;
 import ucsal.ms_instituicao.model.entity.CentroAcademico;
 import ucsal.ms_instituicao.model.entity.Status;
 import ucsal.ms_instituicao.model.repository.CentroAcademicoRepository;
@@ -23,51 +23,60 @@ public class CentroAcademicoService {
     }
 
     @Transactional(readOnly = true)
-    public List<CentroAcademicoDTO> listarTodos() {
-        return repository.findAll().stream().map(CentroAcademicoDTO::new).toList();
+    public List<CentroAcademicoResponse> listar(Status status) {
+        List<CentroAcademico> centros = status == null
+                ? repository.findAll()
+                : repository.findAllByStatus(status);
+        return centros.stream().map(CentroAcademicoResponse::from).toList();
     }
 
     @Transactional(readOnly = true)
-    public List<CentroAcademicoDTO> listarPorIes(Long iesId) {
+    public List<CentroAcademicoResponse> listarPorIes(Long iesId) {
         iesService.buscarEntidade(iesId); // 404 se a IES nao existir
-        return repository.findByIesId(iesId).stream().map(CentroAcademicoDTO::new).toList();
+        return repository.findByIesId(iesId).stream().map(CentroAcademicoResponse::from).toList();
     }
 
     @Transactional(readOnly = true)
-    public CentroAcademicoDTO buscarPorId(Long id) {
-        return new CentroAcademicoDTO(buscarEntidade(id));
+    public CentroAcademicoResponse buscarPorId(Long id) {
+        return CentroAcademicoResponse.from(buscarEntidade(id));
     }
 
+    // RF003
     @Transactional
-    public CentroAcademicoDTO criar(CentroAcademicoDTO dto) {
+    public CentroAcademicoResponse cadastrar(CentroAcademicoRequest request) {
         CentroAcademico ca = new CentroAcademico();
-        copiarDados(dto, ca);
-        return new CentroAcademicoDTO(repository.save(ca));
+        preencher(ca, request);
+        return CentroAcademicoResponse.from(repository.save(ca));
     }
 
+    // RF003
     @Transactional
-    public CentroAcademicoDTO atualizar(Long id, CentroAcademicoDTO dto) {
+    public CentroAcademicoResponse editar(Long id, CentroAcademicoRequest request) {
         CentroAcademico ca = buscarEntidade(id);
-        copiarDados(dto, ca);
-        return new CentroAcademicoDTO(repository.save(ca));
+        preencher(ca, request);
+        return CentroAcademicoResponse.from(ca);
     }
 
-    // Nao apaga do banco: apenas marca como INATIVO (igual ao monolito)
+    // RF003 / RN007: o CA nao e excluido, apenas inativado
     @Transactional
-    public CentroAcademicoDTO inativar(Long id) {
+    public CentroAcademicoResponse inativar(Long id) {
         CentroAcademico ca = buscarEntidade(id);
-        ca.setStatus(Status.INATIVO);
-        return new CentroAcademicoDTO(repository.save(ca));
+        ca.inativar();
+        return CentroAcademicoResponse.from(ca);
+    }
+
+    private void preencher(CentroAcademico ca, CentroAcademicoRequest request) {
+        ca.setNome(request.nome().trim());
+        ca.setEmailCentral(request.emailCentral());
+        ca.setTelefoneCentral(request.telefoneCentral());
+        // RN002: um unico coordenador por CA
+        ca.setCoordenador(request.coordenador().trim());
+        // RN003: vinculado obrigatoriamente a uma unica IES (404 se nao existir)
+        ca.setIes(iesService.buscarEntidade(request.iesId()));
     }
 
     private CentroAcademico buscarEntidade(Long id) {
         return repository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Centro Academico nao encontrado: " + id));
-    }
-
-    private void copiarDados(CentroAcademicoDTO dto, CentroAcademico ca) {
-        ca.setNome(dto.getNome());
-        ca.setCoordenador(dto.getCoordenador());
-        ca.setIes(iesService.buscarEntidade(dto.getIesId()));
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Centro Acadêmico não encontrado: " + id));
     }
 }

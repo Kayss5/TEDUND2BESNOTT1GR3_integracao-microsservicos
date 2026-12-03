@@ -4,24 +4,27 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 
-import java.util.ArrayList;
-import java.util.List;
-
-// @Getter/@Setter em vez de @Data: evita toString/equals/hashCode em loop (Curso -> Disciplinas -> Curso ...)
+// Mesmos campos da entidade Curso do monolito, exceto o vinculo com o Centro Academico
 @Getter
 @Setter
 @Entity
 @Table(name = "curso")
 public class Curso extends EntidadeBase {
 
-    @Column(nullable = false)
-    private String nome;
-
+    private String sigla;
     private String descricao;
-    private Integer cargaHoraria;
 
-    // Um curso possui varias disciplinas (1:N).
-    // Sem cascade: inativar o curso nao mexe nas disciplinas, que podem estar em uso em outros servicos.
-    @OneToMany(mappedBy = "curso")
-    private List<Disciplina> disciplinas = new ArrayList<>();
+    // Turnos como texto ("MATUTINO,NOTURNO"), igual ao monolito
+    private String turnos;
+
+    private String coordenador;
+
+    // O Centro Academico mora no ms-instituicao. Regra do grupo: sem FK entre servicos
+    // e sem chamadas entre microsservicos. Guardamos so o id e uma copia do nome,
+    // que o API gateway valida e preenche antes de chamar este servico.
+    @Column(name = "centro_academico_id", nullable = false)
+    private Long centroAcademicoId;
+
+    @Column(name = "centro_academico_nome")
+    private String centroAcademicoNome;
 }

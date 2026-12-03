@@ -4,20 +4,20 @@ import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
 
-// Mesmos campos do monolito: nome, coordenador e IES
+// Mesmos campos da entidade CentroAcademico do monolito
 @Getter
 @Setter
 @Entity
 @Table(name = "centro_academico")
 public class CentroAcademico extends EntidadeBase {
 
-    @Column(nullable = false)
     private String nome;
-
+    private String emailCentral;
+    private String telefoneCentral;
     private String coordenador;
 
-    // Varios Centros Academicos pertencem a uma IES (N:1)
-    @ManyToOne
+    // IES 1 --possui--> 0..* CentroAcademico (mesmo servico, entao FK real)
+    @ManyToOne(optional = false, fetch = FetchType.LAZY)
     @JoinColumn(name = "ies_id", nullable = false)
     private Ies ies;
 }

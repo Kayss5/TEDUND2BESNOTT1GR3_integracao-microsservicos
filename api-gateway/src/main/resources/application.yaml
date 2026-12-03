@@ -17,29 +17,23 @@ spring:
               uri: lb://ms-seguranca
               predicates:
                 - Path=/api/auth/**
-            - id: docentes
-              uri: lb://ms-docente
-              predicates:
-                - Path=/api/docentes/**
             - id: instituicao
               uri: lb://ms-instituicao
               predicates:
                 - Path=/api/ies/**,/api/centros-academicos/**
-            - id: cursos
+            - id: disciplinas
               uri: lb://ms-curso
               predicates:
-                - Path=/api/cursos/**,/api/disciplinas/**
-            - id: grade-horarios
-              uri: lb://ms-grade-horarios
-              predicates:
-                - Path=/api/horarios-colaborador/**
-            - id: disponibilidade
-              uri: lb://ms-disponibilidade
-              predicates:
-                - Path=/api/horarios-usuario/**,/api/interesses-disciplinas/**
-            # /api/mapa-final/** NÃO tem rota: é atendido por MapaFinalOrquestradorController (orquestração).
-            # Os GET de /api/relatorios/** (exceto /emitidos) também são orquestrados por controller
-            # (RelatoriosOrquestradorController); só o histórico é repassado direto.
+                - Path=/api/disciplinas/**
+            # Sem rota (atendidos por controllers de orquestração, pacote "orquestracao"):
+            #   /api/docentes/**              DocenteOrquestradorController (valida o Centro Acadêmico)
+            #   /api/cursos/**                CursoOrquestradorController (valida o Centro Acadêmico)
+            #   /api/horarios-colaborador/**  GradeHorariosOrquestradorController (quem cadastrou = usuário do token)
+            #   /api/horarios-usuario/**      DisponibilidadeOrquestradorController (docente do token + grade ativa)
+            #   /api/interesses-disciplinas/** InteresseOrquestradorController (docente do token + disciplina)
+            #   /api/mapa-final/**            MapaFinalOrquestradorController (regra 8.1.1)
+            #   GET /api/relatorios/**        RelatoriosOrquestradorController (exceto /emitidos)
+            # Um controller tem prioridade sobre as rotas; cada um cobre todos os métodos do seu caminho.
             - id: relatorios-historico
               uri: lb://ms-relatorios
               predicates:
