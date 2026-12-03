@@ -1,5 +1,6 @@
 package ucsal.ms_instituicao.controller;
 
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -9,7 +10,7 @@ import ucsal.ms_instituicao.model.service.CentroAcademicoService;
 import java.util.List;
 
 @RestController
-@RequestMapping("/centros-academicos")
+@RequestMapping("/api/centros-academicos")
 public class CentroAcademicoController {
 
     private final CentroAcademicoService service;
@@ -29,18 +30,17 @@ public class CentroAcademicoController {
     }
 
     @PostMapping
-    public ResponseEntity<CentroAcademicoDTO> criar(@RequestBody CentroAcademicoDTO dto) {
+    public ResponseEntity<CentroAcademicoDTO> criar(@Valid @RequestBody CentroAcademicoDTO dto) {
         return ResponseEntity.status(HttpStatus.CREATED).body(service.criar(dto));
     }
 
     @PutMapping("/{id}")
-    public CentroAcademicoDTO atualizar(@PathVariable Long id, @RequestBody CentroAcademicoDTO dto) {
+    public CentroAcademicoDTO atualizar(@PathVariable Long id, @Valid @RequestBody CentroAcademicoDTO dto) {
         return service.atualizar(id, dto);
     }
 
-    @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deletar(@PathVariable Long id) {
-        service.deletar(id);
-        return ResponseEntity.noContent().build();
+    @PatchMapping("/{id}/inativar")
+    public CentroAcademicoDTO inativar(@PathVariable Long id) {
+        return service.inativar(id);
     }
 }

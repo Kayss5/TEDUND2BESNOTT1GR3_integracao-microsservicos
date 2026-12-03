@@ -1,20 +1,20 @@
 package ucsal.ms_instituicao.model.entity;
 
 import jakarta.persistence.*;
-import lombok.Data;
+import lombok.Getter;
+import lombok.Setter;
 
-@Data
+// Mesmos campos do monolito: nome, coordenador e IES
+@Getter
+@Setter
 @Entity
 @Table(name = "centro_academico")
-public class CentroAcademico {
+public class CentroAcademico extends EntidadeBase {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
-
+    @Column(nullable = false)
     private String nome;
-    private String curso;
-    private String presidente;
+
+    private String coordenador;
 
     // Varios Centros Academicos pertencem a uma IES (N:1)
     @ManyToOne

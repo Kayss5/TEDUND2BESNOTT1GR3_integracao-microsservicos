@@ -1,9 +1,12 @@
 package ucsal.ms_instituicao.model.service;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 import ucsal.ms_instituicao.dto.CentroAcademicoDTO;
 import ucsal.ms_instituicao.model.entity.CentroAcademico;
+import ucsal.ms_instituicao.model.entity.Status;
 import ucsal.ms_instituicao.model.repository.CentroAcademicoRepository;
 
 import java.util.List;
@@ -26,6 +29,7 @@ public class CentroAcademicoService {
 
     @Transactional(readOnly = true)
     public List<CentroAcademicoDTO> listarPorIes(Long iesId) {
+        iesService.buscarEntidade(iesId); // 404 se a IES nao existir
         return repository.findByIesId(iesId).stream().map(CentroAcademicoDTO::new).toList();
     }
 
@@ -48,22 +52,22 @@ public class CentroAcademicoService {
         return new CentroAcademicoDTO(repository.save(ca));
     }
 
+    // Nao apaga do banco: apenas marca como INATIVO (igual ao monolito)
     @Transactional
-    public void deletar(Long id) {
+    public CentroAcademicoDTO inativar(Long id) {
         CentroAcademico ca = buscarEntidade(id);
-        ca.getIes().getCentrosAcademicos().remove(ca);
-        repository.delete(ca);
+        ca.setStatus(Status.INATIVO);
+        return new CentroAcademicoDTO(repository.save(ca));
     }
 
     private CentroAcademico buscarEntidade(Long id) {
         return repository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Centro Academico nao encontrado: " + id));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Centro Academico nao encontrado: " + id));
     }
 
     private void copiarDados(CentroAcademicoDTO dto, CentroAcademico ca) {
         ca.setNome(dto.getNome());
-        ca.setCurso(dto.getCurso());
-        ca.setPresidente(dto.getPresidente());
+        ca.setCoordenador(dto.getCoordenador());
         ca.setIes(iesService.buscarEntidade(dto.getIesId()));
     }
 }

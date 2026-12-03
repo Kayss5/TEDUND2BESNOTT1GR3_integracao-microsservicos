@@ -47,8 +47,10 @@ services:
     ports: ["8080:8080"]
     environment:
       EUREKA_URL: *eureka-url
-      JWT_SECRET: ${JWT_SECRET:-desenvolvimento-local-chave-compartilhada-32}
-    depends_on: [service-discovery]
+      # Valida o JWT pela chave pública (JWKS) do ms-seguranca
+      SEGURANCA_URL: http://ms-seguranca:8082
+      FRONTEND_ORIGINS: ${FRONTEND_ORIGINS:-http://localhost:4200}
+    depends_on: [service-discovery, ms-seguranca]
 
   # ---------------------------------------------------------------- microsserviços
   ms-auditoria:                     # 8081 · lanaajs
@@ -59,7 +61,7 @@ services:
       DB_USER: ${DB_USER:-postgres}
       DB_PASSWORD: ${DB_PASSWORD:-postgres}
       EUREKA_URL: *eureka-url
-      JWT_SECRET: ${JWT_SECRET:-desenvolvimento-local-chave-compartilhada-32}
+      SEGURANCA_URL: http://ms-seguranca:8082
     depends_on:
       service-discovery: { condition: service_started }
       pg-auditoria: { condition: service_healthy }
@@ -85,13 +87,31 @@ services:
       service-discovery: { condition: service_started }
       pg-seguranca: { condition: service_healthy }
 
-  ms-instituicao:                   # 8083 · EduuA (H2 em memória no código atual)
+  ms-instituicao:                   # 8083 · EduuA
     build: { context: ./ms-instituicao, dockerfile_inline: *dockerfile }
     ports: ["8083:8083"]
+    environment:
+      DB_URL: jdbc:postgresql://pg-instituicao:5432/db_instituicao
+      DB_USERNAME: ${DB_USER:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:-postgres}
+      EUREKA_URL: *eureka-url
+      JWK_SET_URI: http://ms-seguranca:8082/.well-known/jwks.json
+    depends_on:
+      service-discovery: { condition: service_started }
+      pg-instituicao: { condition: service_healthy }
 
-  ms-curso:                         # 8084 · EduuA (H2 em memória no código atual)
+  ms-curso:                         # 8084 · EduuA
     build: { context: ./ms-curso, dockerfile_inline: *dockerfile }
     ports: ["8084:8084"]
+    environment:
+      DB_URL: jdbc:postgresql://pg-curso:5432/db_curso
+      DB_USERNAME: ${DB_USER:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:-postgres}
+      EUREKA_URL: *eureka-url
+      JWK_SET_URI: http://ms-seguranca:8082/.well-known/jwks.json
+    depends_on:
+      service-discovery: { condition: service_started }
+      pg-curso: { condition: service_healthy }
 
   ms-grade-horarios:                # 8085 · KaykeQueiroz
     build: { context: ./ms-grade-horarios, dockerfile_inline: *dockerfile }
@@ -176,6 +196,16 @@ services:
     environment: { <<: *pg-env, POSTGRES_DB: db_seguranca }
     volumes: [pg-seguranca:/var/lib/postgresql/data]
 
+  pg-instituicao:
+    <<: *postgres
+    environment: { <<: *pg-env, POSTGRES_DB: db_instituicao }
+    volumes: [pg-instituicao:/var/lib/postgresql/data]
+
+  pg-curso:
+    <<: *postgres
+    environment: { <<: *pg-env, POSTGRES_DB: db_curso }
+    volumes: [pg-curso:/var/lib/postgresql/data]
+
   pg-grade-horarios:
     <<: *postgres
     environment: { <<: *pg-env, POSTGRES_DB: grade_horarios_db }
@@ -205,6 +235,8 @@ volumes:
   chaves-jwt:
   pg-auditoria:
   pg-seguranca:
+  pg-instituicao:
+  pg-curso:
   pg-grade-horarios:
   pg-disponibilidade:
   pg-mapa-final:

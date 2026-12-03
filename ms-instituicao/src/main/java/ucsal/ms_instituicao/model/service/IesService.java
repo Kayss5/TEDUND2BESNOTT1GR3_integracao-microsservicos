@@ -1,9 +1,12 @@
 package ucsal.ms_instituicao.model.service;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 import ucsal.ms_instituicao.dto.IesDTO;
 import ucsal.ms_instituicao.model.entity.Ies;
+import ucsal.ms_instituicao.model.entity.Status;
 import ucsal.ms_instituicao.model.repository.IesRepository;
 
 import java.util.List;
@@ -41,14 +44,17 @@ public class IesService {
         return new IesDTO(repository.save(ies));
     }
 
+    // Nao apaga do banco: apenas marca como INATIVO (igual ao monolito)
     @Transactional
-    public void deletar(Long id) {
-        repository.delete(buscarEntidade(id));
+    public IesDTO inativar(Long id) {
+        Ies ies = buscarEntidade(id);
+        ies.setStatus(Status.INATIVO);
+        return new IesDTO(repository.save(ies));
     }
 
     public Ies buscarEntidade(Long id) {
         return repository.findById(id)
-                .orElseThrow(() -> new RuntimeException("IES nao encontrada: " + id));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "IES nao encontrada: " + id));
     }
 
     private void copiarDados(IesDTO dto, Ies ies) {

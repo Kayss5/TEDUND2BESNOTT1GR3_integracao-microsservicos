@@ -1,33 +1,27 @@
 package ucsal.ms_curso.model.entity;
 
 import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.Setter;
+
 import java.util.ArrayList;
 import java.util.List;
 
+// @Getter/@Setter em vez de @Data: evita toString/equals/hashCode em loop (Curso -> Disciplinas -> Curso ...)
+@Getter
+@Setter
 @Entity
 @Table(name = "curso")
-public class Curso {
+public class Curso extends EntidadeBase {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
-
+    @Column(nullable = false)
     private String nome;
+
     private String descricao;
     private Integer cargaHoraria;
 
-    // Relacionamento 1:N -> um curso possui varias disciplinas
-    @OneToMany(mappedBy = "curso", cascade = CascadeType.ALL, orphanRemoval = true)
+    // Um curso possui varias disciplinas (1:N).
+    // Sem cascade: inativar o curso nao mexe nas disciplinas, que podem estar em uso em outros servicos.
+    @OneToMany(mappedBy = "curso")
     private List<Disciplina> disciplinas = new ArrayList<>();
-
-    public Long getId() { return id; }
-    public void setId(Long id) { this.id = id; }
-    public String getNome() { return nome; }
-    public void setNome(String nome) { this.nome = nome; }
-    public String getDescricao() { return descricao; }
-    public void setDescricao(String descricao) { this.descricao = descricao; }
-    public Integer getCargaHoraria() { return cargaHoraria; }
-    public void setCargaHoraria(Integer cargaHoraria) { this.cargaHoraria = cargaHoraria; }
-    public List<Disciplina> getDisciplinas() { return disciplinas; }
-    public void setDisciplinas(List<Disciplina> disciplinas) { this.disciplinas = disciplinas; }
 }

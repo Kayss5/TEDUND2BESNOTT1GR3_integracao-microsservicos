@@ -6,12 +6,12 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import ucsal.ms_curso.dto.CursoDTO;
 import ucsal.ms_curso.model.entity.Curso;
+import ucsal.ms_curso.model.entity.Status;
 import ucsal.ms_curso.model.repository.CursoRepository;
 
 import java.util.List;
 
 @Service
-@Transactional
 public class CursoService {
 
     private final CursoRepository repository;
@@ -20,38 +20,46 @@ public class CursoService {
         this.repository = repository;
     }
 
-    public List<CursoDTO> listar() {
-        return repository.findAll().stream().map(CursoDTO::fromEntity).toList();
+    @Transactional(readOnly = true)
+    public List<CursoDTO> listarTodos() {
+        return repository.findAll().stream().map(CursoDTO::new).toList();
     }
 
+    @Transactional(readOnly = true)
     public CursoDTO buscarPorId(Long id) {
-        return CursoDTO.fromEntity(buscarEntidade(id));
+        return new CursoDTO(buscarEntidade(id));
     }
 
+    @Transactional
     public CursoDTO criar(CursoDTO dto) {
         Curso curso = new Curso();
-        preencher(curso, dto);
-        return CursoDTO.fromEntity(repository.save(curso));
+        copiarDados(dto, curso);
+        return new CursoDTO(repository.save(curso));
     }
 
+    @Transactional
     public CursoDTO atualizar(Long id, CursoDTO dto) {
         Curso curso = buscarEntidade(id);
-        preencher(curso, dto);
-        return CursoDTO.fromEntity(repository.save(curso));
+        copiarDados(dto, curso);
+        return new CursoDTO(repository.save(curso));
     }
 
-    public void deletar(Long id) {
-        repository.delete(buscarEntidade(id));
+    // Nao apaga do banco: apenas marca como INATIVO (igual ao monolito)
+    @Transactional
+    public CursoDTO inativar(Long id) {
+        Curso curso = buscarEntidade(id);
+        curso.setStatus(Status.INATIVO);
+        return new CursoDTO(repository.save(curso));
     }
 
     public Curso buscarEntidade(Long id) {
         return repository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Curso nao encontrado"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Curso nao encontrado: " + id));
     }
 
-    private void preencher(Curso curso, CursoDTO dto) {
-        curso.setNome(dto.nome());
-        curso.setDescricao(dto.descricao());
-        curso.setCargaHoraria(dto.cargaHoraria());
+    private void copiarDados(CursoDTO dto, Curso curso) {
+        curso.setNome(dto.getNome());
+        curso.setDescricao(dto.getDescricao());
+        curso.setCargaHoraria(dto.getCargaHoraria());
     }
 }

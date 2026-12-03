@@ -6,12 +6,12 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 import ucsal.ms_curso.dto.DisciplinaDTO;
 import ucsal.ms_curso.model.entity.Disciplina;
+import ucsal.ms_curso.model.entity.Status;
 import ucsal.ms_curso.model.repository.DisciplinaRepository;
 
 import java.util.List;
 
 @Service
-@Transactional
 public class DisciplinaService {
 
     private final DisciplinaRepository repository;
@@ -22,48 +22,52 @@ public class DisciplinaService {
         this.cursoService = cursoService;
     }
 
-    public List<DisciplinaDTO> listar() {
-        return repository.findAll().stream().map(DisciplinaDTO::fromEntity).toList();
+    @Transactional(readOnly = true)
+    public List<DisciplinaDTO> listarTodos() {
+        return repository.findAll().stream().map(DisciplinaDTO::new).toList();
     }
 
+    @Transactional(readOnly = true)
     public List<DisciplinaDTO> listarPorCurso(Long cursoId) {
-        cursoService.buscarEntidade(cursoId); // garante que o curso existe (404 se nao)
-        return repository.findByCursoId(cursoId).stream().map(DisciplinaDTO::fromEntity).toList();
+        cursoService.buscarEntidade(cursoId); // 404 se o curso nao existir
+        return repository.findByCursoId(cursoId).stream().map(DisciplinaDTO::new).toList();
     }
 
+    @Transactional(readOnly = true)
     public DisciplinaDTO buscarPorId(Long id) {
-        return DisciplinaDTO.fromEntity(buscarEntidade(id));
+        return new DisciplinaDTO(buscarEntidade(id));
     }
 
+    @Transactional
     public DisciplinaDTO criar(DisciplinaDTO dto) {
         Disciplina disciplina = new Disciplina();
-        preencher(disciplina, dto);
-        return DisciplinaDTO.fromEntity(repository.save(disciplina));
+        copiarDados(dto, disciplina);
+        return new DisciplinaDTO(repository.save(disciplina));
     }
 
+    @Transactional
     public DisciplinaDTO atualizar(Long id, DisciplinaDTO dto) {
         Disciplina disciplina = buscarEntidade(id);
-        preencher(disciplina, dto);
-        return DisciplinaDTO.fromEntity(repository.save(disciplina));
+        copiarDados(dto, disciplina);
+        return new DisciplinaDTO(repository.save(disciplina));
     }
 
-    public void deletar(Long id) {
+    // Nao apaga do banco: apenas marca como INATIVO (igual ao monolito)
+    @Transactional
+    public DisciplinaDTO inativar(Long id) {
         Disciplina disciplina = buscarEntidade(id);
-        disciplina.getCurso().getDisciplinas().remove(disciplina);
-        repository.delete(disciplina);
+        disciplina.setStatus(Status.INATIVO);
+        return new DisciplinaDTO(repository.save(disciplina));
     }
 
     private Disciplina buscarEntidade(Long id) {
         return repository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Disciplina nao encontrada"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Disciplina nao encontrada: " + id));
     }
 
-    private void preencher(Disciplina disciplina, DisciplinaDTO dto) {
-        if (dto.cursoId() == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "cursoId e obrigatorio");
-        }
-        disciplina.setNome(dto.nome());
-        disciplina.setCargaHoraria(dto.cargaHoraria());
-        disciplina.setCurso(cursoService.buscarEntidade(dto.cursoId()));
+    private void copiarDados(DisciplinaDTO dto, Disciplina disciplina) {
+        disciplina.setNome(dto.getNome());
+        disciplina.setCargaHoraria(dto.getCargaHoraria());
+        disciplina.setCurso(cursoService.buscarEntidade(dto.getCursoId()));
     }
 }

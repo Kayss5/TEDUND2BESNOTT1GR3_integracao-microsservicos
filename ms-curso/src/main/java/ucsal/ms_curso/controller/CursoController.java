@@ -1,6 +1,8 @@
 package ucsal.ms_curso.controller;
 
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import ucsal.ms_curso.dto.CursoDTO;
 import ucsal.ms_curso.dto.DisciplinaDTO;
@@ -10,7 +12,7 @@ import ucsal.ms_curso.model.service.DisciplinaService;
 import java.util.List;
 
 @RestController
-@RequestMapping("/cursos")
+@RequestMapping("/api/cursos")
 public class CursoController {
 
     private final CursoService service;
@@ -23,7 +25,7 @@ public class CursoController {
 
     @GetMapping
     public List<CursoDTO> listar() {
-        return service.listar();
+        return service.listarTodos();
     }
 
     @GetMapping("/{id}")
@@ -32,24 +34,22 @@ public class CursoController {
     }
 
     @GetMapping("/{id}/disciplinas")
-    public List<DisciplinaDTO> disciplinasDoCurso(@PathVariable Long id) {
+    public List<DisciplinaDTO> listarDisciplinas(@PathVariable Long id) {
         return disciplinaService.listarPorCurso(id);
     }
 
     @PostMapping
-    @ResponseStatus(HttpStatus.CREATED)
-    public CursoDTO criar(@RequestBody CursoDTO dto) {
-        return service.criar(dto);
+    public ResponseEntity<CursoDTO> criar(@Valid @RequestBody CursoDTO dto) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.criar(dto));
     }
 
     @PutMapping("/{id}")
-    public CursoDTO atualizar(@PathVariable Long id, @RequestBody CursoDTO dto) {
+    public CursoDTO atualizar(@PathVariable Long id, @Valid @RequestBody CursoDTO dto) {
         return service.atualizar(id, dto);
     }
 
-    @DeleteMapping("/{id}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void deletar(@PathVariable Long id) {
-        service.deletar(id);
+    @PatchMapping("/{id}/inativar")
+    public CursoDTO inativar(@PathVariable Long id) {
+        return service.inativar(id);
     }
 }
